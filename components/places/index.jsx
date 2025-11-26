@@ -3,6 +3,14 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 
+// Images disponibles dans le dossier /public pour les lieux
+const AVAILABLE_PLACE_IMAGES = [
+  "/nozomi_slope_1.jpg",
+  "/nozomi_slope_2.jpg",
+  "/tabata_station_1.png",
+  "/tabata_station_2.jpg",
+];
+
 export default function Places() {
   const [places, setPlaces] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +62,26 @@ export default function Places() {
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleImageToggle = (imagePath) => {
+    setFormData((prev) => {
+      const current =
+        prev.image_path
+          ?.split(",")
+          .map((s) => s.trim())
+          .filter(Boolean) || [];
+
+      const exists = current.includes(imagePath);
+      const next = exists
+        ? current.filter((img) => img !== imagePath)
+        : [...current, imagePath];
+
+      return {
+        ...prev,
+        image_path: next.join(","),
+      };
+    });
   };
 
   const handleSubmit = async (e) => {
@@ -208,24 +236,47 @@ export default function Places() {
                   </div>
 
                   <div>
-                    <label
-                      htmlFor="image_path"
-                      className="block text-sm font-medium text-zinc-700 mb-2"
-                    >
-                      Chemin de l'image (dans /public) *
+                    <label className="block text-sm font-medium text-zinc-700 mb-2">
+                      Images (dans /public) *
                     </label>
-                    <input
-                      id="image_path"
-                      name="image_path"
-                      type="text"
-                      value={formData.image_path}
-                      onChange={handleChange}
-                      required
-                      className="w-full px-4 py-2 border border-zinc-300 rounded-md focus:outline-none focus:ring-2 focus:ring-zinc-500"
-                      placeholder="Ex: /place_kyoto.jpg"
-                    />
-                    <p className="text-xs text-zinc-500 mt-1">
-                      Le fichier doit être dans le dossier public
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                      {AVAILABLE_PLACE_IMAGES.map((imgPath) => {
+                        const selected =
+                          (formData.image_path || "")
+                            .split(",")
+                            .map((s) => s.trim())
+                            .filter(Boolean)
+                            .includes(imgPath);
+
+                        return (
+                          <button
+                            key={imgPath}
+                            type="button"
+                            onClick={() => handleImageToggle(imgPath)}
+                            className={`group relative flex flex-col items-center justify-center rounded-md border bg-white p-2 text-xs transition-colors ${
+                              selected
+                                ? "border-2 border-[#BC002D]"
+                                : "border border-zinc-300 hover:border-zinc-500"
+                            }`}
+                          >
+                            <div className="relative w-full h-16 mb-1 overflow-hidden rounded">
+                              <Image
+                                src={imgPath}
+                                alt={imgPath}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                            <span className="text-[10px] text-zinc-700 text-center truncate w-full">
+                              {imgPath.replace("/", "")}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-xs text-zinc-500 mt-2">
+                      Vous pouvez sélectionner plusieurs images. Elles doivent
+                      être présentes dans le dossier <code>public</code>.
                     </p>
                   </div>
 
@@ -304,41 +355,65 @@ export default function Places() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {places.map((place) => (
-              <div
-                key={place.id}
-                className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-black"
-              >
-                {/* Image */}
-                <div className="relative w-full h-48 bg-zinc-200">
-                  {place.image_path ? (
-                    <Image
-                      src={place.image_path}
-                      alt={place.anime_reference}
-                      fill
-                      className="object-cover"
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center text-zinc-400">
-                      Pas d'image
-                    </div>
-                  )}
-                </div>
+            {places.map((place) => {
+              const images =
+                place.image_path
+                  ?.split(",")
+                  .map((s) => s.trim())
+                  .filter(Boolean)
+                  // On trie pour avoir *_1 avant *_2
+                  .sort() || [];
 
-                {/* Contenu */}
-                <div className="p-6">
-                  <h3 className="text-lg font-semibold text-zinc-900 mb-2">
-                    {place.region} / {place.prefecture}
-                  </h3>
-                  <h4 className="text-md font-medium text-zinc-700 mb-3">
-                    {place.anime_reference}
-                  </h4>
-                  <p className="text-sm text-zinc-600 leading-relaxed">
-                    {place.description}
-                  </p>
+              return (
+                <div
+                  key={place.id}
+                  className="bg-white rounded-lg shadow-md overflow-hidden border-2 border-black"
+                >
+                  {/* Contenu texte */}
+                  <div className="p-6 pb-4">
+                    <h3 className="text-lg font-semibold text-zinc-900 mb-1">
+                      {place.region} / {place.prefecture}
+                    </h3>
+                    <h4 className="text-md font-medium text-zinc-700 mb-3">
+                      {place.anime_reference}
+                    </h4>
+                  </div>
+
+                  {/* Images */}
+                  <div className="px-6 pb-4">
+                    <div className="flex flex-col gap-4">
+                      {images.length === 0 ? (
+                        <div className="w-full h-48 bg-zinc-200 flex items-center justify-center text-zinc-400 rounded-md">
+                          Pas d'image
+                        </div>
+                      ) : (
+                        images.slice(0, 2).map((img, index) => (
+                          <div
+                            key={`${place.id}-${img}-${index}`}
+                            className="relative w-full bg-zinc-200 rounded-md overflow-hidden"
+                            style={{ aspectRatio: "4 / 3" }}
+                          >
+                            <Image
+                              src={img}
+                              alt={`${place.anime_reference} - vue ${index + 1}`}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Description */}
+                  <div className="px-6 pb-6">
+                    <p className="text-sm text-zinc-600 leading-relaxed">
+                      {place.description}
+                    </p>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>

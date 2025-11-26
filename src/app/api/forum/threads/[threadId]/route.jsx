@@ -6,7 +6,6 @@ import jwt from "jsonwebtoken";
 // PUT - Modifier ou fermer un thread
 export async function PUT(request, { params }) {
   try {
-    // IMPORTANT: Dans Next.js 15+, params est une Promise et doit être résolu avec await
     const { threadId } = await params;
 
     // Vérifier l'authentification
